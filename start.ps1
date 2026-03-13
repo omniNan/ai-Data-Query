@@ -1,9 +1,9 @@
 # ChatBI 一键启动脚本
 Write-Host "🚀 启动 ChatBI..." -ForegroundColor Cyan
 
-# 启动后端
+# 启动后端（设置 UTF-8 编码，避免 emoji 日志乱码）
 Write-Host "`n📡 启动 FastAPI 后端 (http://localhost:8000)..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot'; .venv\Scripts\python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot'; `$env:PYTHONIOENCODING='utf-8'; .venv\Scripts\python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload"
 
 # 等待后端就绪
 Write-Host "⏳ 等待后端启动..." -ForegroundColor Gray

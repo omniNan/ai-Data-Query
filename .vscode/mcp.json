@@ -1,5 +1,10 @@
 {
+  // MCP 服务器配置说明：
+  //   ✅ 本地运行  — 无需外部网络，在本机启动子进程
+  //   ⚠️ 需要远程  — 依赖远程 Embedding API，或需提前本地部署 Ollama
   "servers": {
+    // ✅ 本地：SQLite 数据库查询（官方 MCP Server，uvx 自动安装）
+    // 工具：list_tables / describe_table / query_db
     "sqlite": {
       "command": "uvx",
       "args": [
@@ -8,6 +13,45 @@
         "D:\\chatBI\\chatForSqlite\\data\\test.db"
       ],
       "envFile": "${workspaceFolder}/.env"
+    },
+    // ✅ 本地：文件系统读写（官方 MCP Server，npx 自动安装，需要 Node.js）
+    // 工具：read_file / write_file / list_directory / search_files / create_directory
+    // 用途：读取文件、导出分析报告（Markdown/JSON/TXT）到 llm_outputs/ 目录
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "D:\\chatBI\\chatForSqlite\\data",
+        "D:\\chatBI\\chatForSqlite\\llm_outputs"
+      ]
+    },
+    // ✅ 本地：Python 代码沙箱执行（自建服务，项目内 server_code.py）
+    // 工具：execute_python
+    // 用途：时间线分析、金额统计、数据处理（在受限沙箱中运行，仅允许标准库）
+    "code-runner": {
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python",
+      "args": [
+        "${workspaceFolder}\\server_code.py"
+      ]
+    },
+    // ⚠️ 需要远程 Embedding API（默认禁用）
+    // 工具：search_documents / index_documents
+    // 用途：对聊天记录做语义检索
+    // 启用方式：
+    //   方案A（远程）：去掉 disabled，配置好 OPENAI_API_KEY
+    //   方案B（本地）：本地部署 Ollama（ollama pull nomic-embed-text），
+    //                  并设置环境变量 EMBEDDING_BASE_URL=http://localhost:11434
+    "local-rag": {
+      "disabled": true,
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-local-rag"
+      ],
+      "env": {
+        "BASE_DIR": "D:\\chatBI\\chatForSqlite\\data"
+      }
     }
   }
 }

@@ -22,11 +22,9 @@
           </svg>
           历史记录
         </RouterLink>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="status-dot" :class="{ online: connected }"></div>
-        <span>{{ connected ? 'MCP 已连接' : '连接中...' }}</span>
+      </nav>      <div class="sidebar-footer">
+        <div class="status-dot" :class="{ online: mcpReady, connecting: connected && !mcpReady }"></div>
+        <span>{{ statusText }}</span>
       </div>
     </aside>
 
@@ -38,28 +36,61 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 
+// connected: 后端在线  mcpReady: MCP 三服务均已连接
 const connected = ref(false)
+const mcpReady = ref(false)
 const router = useRouter()
 const route = useRoute()
+let _pollTimer: ReturnType<typeof setTimeout> | null = null
 
 // 当前是否在数据分析路由
 const isChat = computed(() => route.path === '/chat' || route.path.startsWith('/chat/'))
 
-// 点击数据分析：强制跳转到新对话
+// 侧边栏状态文字
+const statusText = computed(() => {
+  if (!connected.value) return '连接中...'
+  if (!mcpReady.value) return 'MCP 初始化中...'
+  return 'MCP 已就绪'
+})
+
+// 点击数据分析：已在新对话页则不重复跳转，否则跳到 /chat
 function goNewChat() {
-  router.push('/chat')
+  if (route.path !== '/chat') {
+    router.push('/chat')
+  }
 }
 
-onMounted(async () => {
+async function checkHealth() {
   try {
     const res = await fetch('/api/health')
-    if (res.ok) connected.value = true
+    if (res.ok) {
+      const json = await res.json()
+      connected.value = true
+      mcpReady.value = !!json.data?.mcp_ready
+    }
   } catch {
     connected.value = false
+    mcpReady.value = false
   }
+}
+
+onMounted(() => {
+  checkHealth()
+  // MCP 未就绪时每 2 秒轮询一次，就绪后停止
+  _pollTimer = setInterval(async () => {
+    await checkHealth()
+    if (mcpReady.value && _pollTimer) {
+      clearInterval(_pollTimer)
+      _pollTimer = null
+    }
+  }, 2000)
+})
+
+onUnmounted(() => {
+  if (_pollTimer) clearInterval(_pollTimer)
 })
 </script>
 
@@ -118,6 +149,12 @@ onMounted(async () => {
   font-size: 1rem;
   font-weight: 600;
   transition: background 0.15s, color 0.15s;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
 }
 
 .nav-item:hover {
@@ -151,6 +188,17 @@ onMounted(async () => {
 .status-dot.online {
   background: var(--color-success);
   box-shadow: 0 0 6px var(--color-success);
+}
+
+/* MCP 后台初始化中：黄色脉冲 */
+.status-dot.connecting {
+  background: #e6a817;
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1;   box-shadow: 0 0 0px #e6a817; }
+  50%       { opacity: 0.6; box-shadow: 0 0 6px #e6a817; }
 }
 
 .main-content {

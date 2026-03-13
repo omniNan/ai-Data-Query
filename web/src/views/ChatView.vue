@@ -171,23 +171,36 @@ const shortId = computed(() =>
 )
 
 const suggestions = [
-  '数据库里有哪些表？',
-  '查询数据库中记录最多的前5张表',
-  '好友总数是多少？',
-  '统计各类型数据的数量分布',
+  '联系人总共有多少人？',
+  '最近10条短信记录是什么？',
+  '通话记录中通话时间最长的前5个联系人',
+  '私聊消息最多的前10个联系人是谁？',
+  '统计每张表各有多少条记录',
+  '帮我导出所有联系人信息到报告文件',
 ]
 
 // 路由参数变化时加载历史会话
 watch(
-  () => route.params.sessionId,
-  async (id) => {
+  () => [route.params.sessionId, route.query.from] as const,
+  async ([id, from]) => {
     if (id && typeof id === 'string') {
       // 判断是否从历史记录页跳转过来（只读模式）
-      isReadOnly.value = route.query.readonly === '1' || !!route.query.from?.toString().includes('history')
+      isReadOnly.value = from === 'history'
       await loadSession(id)
     } else {
-      // 新对话
+      // 导航到 /chat（新对话入口）
       isReadOnly.value = false
+      // 只有当前没有进行中的消息时才清空；
+      // 若有正在回答中的对话（loading=true）或已有消息，保留消息列表，
+      // 仅重置 sessionId，让下一次提问自动开启新会话。
+      if (messages.value.length === 0) {
+        currentSessionId.value = null
+      } else if (!loading.value) {
+        // 对话已完成：清空，回到欢迎屏
+        messages.value = []
+        currentSessionId.value = null
+      }
+      // loading=true 时什么都不做，保留正在进行的对话
     }
   },
   { immediate: true }
@@ -210,9 +223,16 @@ async function loadSession(sessionId: string) {
 }
 
 function newChat() {
-  currentSessionId.value = null
-  messages.value = []
-  router.push('/chat')
+  if (loading.value) {
+    // 正在回答中：保留消息显示，断开 session 绑定，下一条问题自动新建会话
+    currentSessionId.value = null
+    router.push('/chat')
+  } else {
+    // 空闲：彻底清空，回到欢迎屏
+    currentSessionId.value = null
+    messages.value = []
+    router.push('/chat')
+  }
 }
 
 function useSuggestion(text: string) {
@@ -340,11 +360,11 @@ function formatArgs(args: Record<string, unknown>): string {
 
 .session-badge {
   font-size: 0.75rem;
-  background: rgba(88, 166, 255, 0.12);
-  color: var(--color-primary);
+  background: rgba(210, 180, 140, 0.2);
+  color: var(--color-primary-hover);
   padding: 2px 8px;
   border-radius: 20px;
-  border: 1px solid rgba(88, 166, 255, 0.25);
+  border: 1px solid rgba(210, 180, 140, 0.4);
 }
 
 .btn-new {
@@ -352,17 +372,17 @@ function formatArgs(args: Record<string, unknown>): string {
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  background: rgba(88, 166, 255, 0.1);
-  border: 1px solid rgba(88, 166, 255, 0.3);
+  background: rgba(210, 180, 140, 0.15);
+  border: 1px solid rgba(210, 180, 140, 0.4);
   border-radius: 8px;
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   cursor: pointer;
   font-size: 0.875rem;
   transition: all 0.15s;
 }
 
 .btn-new:hover {
-  background: rgba(88, 166, 255, 0.2);
+  background: rgba(210, 180, 140, 0.3);
 }
 
 /* 消息区 */
@@ -418,8 +438,8 @@ function formatArgs(args: Record<string, unknown>): string {
 
 .suggestion:hover {
   border-color: var(--color-primary);
-  color: var(--color-primary);
-  background: rgba(88, 166, 255, 0.08);
+  color: var(--color-primary-hover);
+  background: rgba(210, 180, 140, 0.15);
 }
 
 /* 消息行 */
@@ -495,15 +515,15 @@ function formatArgs(args: Record<string, unknown>): string {
 /* 工具调用面板（合并展示） */
 .tools-panel {
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-tool);
+  border-left: 3px solid #a0752d;
   border-radius: 8px;
   overflow: hidden;
-  background: #161b22;
+  background: #faf6ef;
   font-size: 0.82rem;
 }
 
 .tools-panel.streaming {
-  border-left-color: #f0883e;
+  border-left-color: #c0782a;
   animation: pulse-border 1.5s ease-in-out infinite;
 }
 
@@ -511,11 +531,11 @@ function formatArgs(args: Record<string, unknown>): string {
 
   0%,
   100% {
-    border-left-color: #f0883e;
+    border-left-color: #c0782a;
   }
 
   50% {
-    border-left-color: #ffa657;
+    border-left-color: #e8934a;
   }
 }
 
@@ -540,21 +560,21 @@ div.tools-panel-header {
 }
 
 button.tools-panel-header:hover {
-  background: #1c2128;
+  background: #f0e8da;
 }
 
 .tools-icon {
-  color: var(--color-tool);
+  color: #a0752d;
   flex-shrink: 0;
 }
 
 .tools-spin {
-  color: #f0883e;
+  color: #c0782a;
   font-size: 1rem;
 }
 
 .tools-label {
-  color: var(--color-tool);
+  color: #7b4f1a;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -579,7 +599,7 @@ button.tools-panel-header:hover {
 
 /* 展开后的明细区域 */
 .tools-panel-body {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid #ddd0bc;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -594,9 +614,9 @@ button.tools-panel-header:hover {
 }
 
 .tool-badge {
-  background: rgba(210, 168, 255, 0.12);
-  color: var(--color-tool);
-  border: 1px solid rgba(210, 168, 255, 0.25);
+  background: rgba(160, 117, 45, 0.12);
+  color: #7b4f1a;
+  border: 1px solid rgba(160, 117, 45, 0.3);
   border-radius: 4px;
   padding: 1px 7px;
   font-size: 0.78rem;
@@ -613,17 +633,18 @@ button.tools-panel-header:hover {
 }
 
 .tool-result-pre {
-  background: #0d1117;
-  border: 1px solid var(--color-border);
+  background: #f5f0e8;
+  border: 1px solid #ddd0bc;
   border-radius: 6px;
   padding: 8px 10px;
   white-space: pre-wrap;
   word-break: break-all;
-  color: var(--color-text-muted);
+  color: #5a4030;
   font-size: 0.8rem;
   max-height: 180px;
   overflow-y: auto;
   margin: 0;
+  font-family: 'Fira Code', 'Consolas', monospace;
 }
 
 /* 打字动画 */
