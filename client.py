@@ -27,10 +27,14 @@ import re
 # Windows GBK 终端：强制 stdout/stderr 使用 UTF-8，避免 emoji 打印报错
 if sys.platform == "win32":
     import io
-    if hasattr(sys.stdout, "buffer"):
-        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-    if hasattr(sys.stderr, "buffer"):
-        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+    try:
+        if hasattr(sys.stdout, "buffer") and not sys.stdout.closed:
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+        if hasattr(sys.stderr, "buffer") and not sys.stderr.closed:
+            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+    except (ValueError, AttributeError):
+        # 在多进程环境下，stdout/stderr 可能已关闭，忽略错误
+        pass
 
 import litellm
 from dotenv import load_dotenv, dotenv_values
@@ -49,10 +53,27 @@ litellm.drop_params = True
 def _safe_print(msg: str):
     """Windows GBK 终端安全打印：emoji 降级为 ASCII。"""
     try:
+        # 检查 stdout 是否可用
+        if hasattr(sys.stdout, 'closed') and sys.stdout.closed:
+            return
+        if not hasattr(sys.stdout, 'write'):
+            return
         print(msg)
-    except UnicodeEncodeError:
-        fallback = msg.encode("ascii", errors="replace").decode("ascii")
-        print(fallback)
+    except (UnicodeEncodeError, ValueError, AttributeError, OSError) as e:
+        # 尝试使用 ASCII 降级
+        try:
+            if hasattr(sys.stdout, 'closed') and sys.stdout.closed:
+                return
+            fallback = msg.encode("ascii", errors="replace").decode("ascii")
+            print(fallback)
+        except Exception:
+            # 完全失败时使用 logging
+            try:
+                import logging
+                logging.getLogger(__name__).info(msg)
+            except Exception:
+                # 最后的防线：完全忽略
+                pass
 
 
 def _build_model_name(provider: str, model: str) -> str:
@@ -123,12 +144,12 @@ class MCPClient:
 
         for name, srv in targets.items():
             if srv.get("disabled", False):
-                print(f"⏭  跳过已禁用服务：{name}")
+                _safe_print(f"⏭  跳过已禁用服务：{name}")
                 continue
             try:
                 await self._connect_one(name, srv)
             except Exception as e:
-                print(f"⚠️  服务 [{name}] 连接失败，已跳过：{e}")
+                _safe_print(f"⚠️  服务 [{name}] 连接失败，已跳过：{e}")
 
         if not self.sessions:
             raise RuntimeError("所有 MCP 服务均连接失败，请检查 mcp.json 配置")
@@ -166,26 +187,35 @@ class MCPClient:
         command = expand(command)
         args = [expand(a) for a in args]
 
-        print(f"\n📦 连接 MCP 服务：{name}")
-        print(f"   命令：{command} {' '.join(args)}")
+        _safe_print(f"\n📦 连接 MCP 服务：{name}")
+        _safe_print(f"   命令：{command} {' '.join(args)}")
 
-        server_params = StdioServerParameters(command=command, args=args, env=env)
-        stdio_transport = await self.exit_stack.enter_async_context(
-            stdio_client(server_params)
-        )
-        stdio, write = stdio_transport
-        session = await self.exit_stack.enter_async_context(
-            ClientSession(stdio, write)
-        )
-        await session.initialize()
+        # 在多进程环境下，重定向 stdout/stderr 到 devnull 避免 I/O 错误
+        import logging
+        logger = logging.getLogger(__name__)
 
-        response   = await session.list_tools()
-        tool_names = [t.name for t in response.tools]
-        print(f"   ✅ 工具列表：{tool_names}")
+        try:
+            server_params = StdioServerParameters(command=command, args=args, env=env)
+            stdio_transport = await self.exit_stack.enter_async_context(
+                stdio_client(server_params)
+            )
+            stdio, write = stdio_transport
+            session = await self.exit_stack.enter_async_context(
+                ClientSession(stdio, write)
+            )
+            await session.initialize()
 
-        self.sessions[name] = session
-        for t in tool_names:
-            self._tool_server[t] = name
+            response   = await session.list_tools()
+            tool_names = [t.name for t in response.tools]
+            _safe_print(f"   ✅ 工具列表：{tool_names}")
+
+            self.sessions[name] = session
+            for t in tool_names:
+                self._tool_server[t] = name
+        except Exception as e:
+            # 使用 logging 而不是 print，避免 I/O 错误
+            logger.error(f"连接 MCP 服务 [{name}] 失败: {e}", exc_info=True)
+            raise
 
     # ── 工具汇总 & 调用 ─────────────────────────────────────────
 

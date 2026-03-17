@@ -3,18 +3,30 @@
     <!-- 侧边栏 -->
     <aside class="sidebar">
       <div class="sidebar-logo">
-        <!-- 从 public 目录直接引用，确保开发服务器和构建产物都能访问到图片 -->
         <img src="/guyu.ico" alt="Logo" width="24" height="24" />
         <span>AI问数</span>
       </div>
 
       <nav class="sidebar-nav">
-        <button class="nav-item" :class="{ active: isChat }" @click="goNewChat">
+        <!-- 数据分析：只切换视图，不新建对话 -->
+        <RouterLink to="/chat" class="nav-item" :class="{ active: isChat }">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
           </svg>
           数据分析
-        </button>
+        </RouterLink>
+
+        <!-- 聊天记录查询 -->
+        <RouterLink to="/record" class="nav-item" active-class="active">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          记录查询
+        </RouterLink>
+
+
+
         <RouterLink to="/history" class="nav-item" active-class="active">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="10" />
@@ -22,7 +34,18 @@
           </svg>
           历史记录
         </RouterLink>
-      </nav>      <div class="sidebar-footer">
+
+           <!-- 新建对话：清空当前对话，跳到空白聊天页 -->
+        <button class="nav-item nav-new" @click="requestNewChat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          新对话
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
         <div class="status-dot" :class="{ online: mcpReady, connecting: connected && !mcpReady }"></div>
         <span>{{ statusText }}</span>
       </div>
@@ -46,7 +69,7 @@ const router = useRouter()
 const route = useRoute()
 let _pollTimer: ReturnType<typeof setTimeout> | null = null
 
-// 当前是否在数据分析路由
+// 当前是否在数据分析路由（含历史会话查看）
 const isChat = computed(() => route.path === '/chat' || route.path.startsWith('/chat/'))
 
 // 侧边栏状态文字
@@ -56,11 +79,15 @@ const statusText = computed(() => {
   return 'MCP 已就绪'
 })
 
-// 点击数据分析：已在新对话页则不重复跳转，否则跳到 /chat
-function goNewChat() {
-  if (route.path !== '/chat') {
+// 新对话：通过事件总线通知 ChatView 清空，而不是靠路由跳转
+// 使用一个全局标志 + 自定义事件实现跨组件通信
+function requestNewChat() {
+  // 先确保在聊天页
+  if (!isChat.value) {
     router.push('/chat')
   }
+  // 派发自定义事件，ChatView 监听后执行清空逻辑
+  window.dispatchEvent(new CustomEvent('chatbi:new-chat'))
 }
 
 async function checkHealth() {
@@ -167,6 +194,19 @@ onUnmounted(() => {
   color: #7d4e2e;
 }
 
+/* 新对话按钮：虚线边框，与导航项区分 */
+.nav-new {
+  border: 1.5px dashed #c8a882 !important;
+  color: #a07040;
+  margin-top: 2px;
+}
+
+.nav-new:hover {
+  background: #f0e4d0 !important;
+  border-color: #a07040 !important;
+  color: #7d4e2e;
+}
+
 .sidebar-footer {
   display: flex;
   align-items: center;
@@ -197,8 +237,17 @@ onUnmounted(() => {
 }
 
 @keyframes pulse-dot {
-  0%, 100% { opacity: 1;   box-shadow: 0 0 0px #e6a817; }
-  50%       { opacity: 0.6; box-shadow: 0 0 6px #e6a817; }
+
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0px #e6a817;
+  }
+
+  50% {
+    opacity: 0.6;
+    box-shadow: 0 0 6px #e6a817;
+  }
 }
 
 .main-content {

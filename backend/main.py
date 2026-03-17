@@ -10,6 +10,7 @@ FastAPI 后端入口
 import json
 import sys
 import asyncio
+import logging
 from pathlib import Path
 from typing import AsyncGenerator
 
@@ -27,26 +28,31 @@ from backend.models import ChatRequest, ToolCallInfo
 from backend import storage
 from backend.mcp_manager import get_client, shutdown_client
 from backend.db_schema import get_schema_prompt
+from backend.record_api import router as record_router, _init_record_client_background
+
+# 配置日志
+logger = logging.getLogger(__name__)
 
 
 # ── 应用生命周期 ──────────────────────────────────────────────
 async def _init_mcp_background():
     """后台初始化 MCP 连接，不阻塞 HTTP 服务启动。"""
     try:
-        print("🚀 正在后台连接 MCP 服务...")
+        logger.info("🚀 正在后台连接 MCP 服务...")
         await get_client()
-        print("✅ MCP 服务连接成功")
+        logger.info("✅ MCP 服务连接成功")
     except Exception as e:
-        print(f"❌ MCP 服务连接失败: {e}")
+        logger.error(f"❌ MCP 服务连接失败: {e}", exc_info=True)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # 后台启动 MCP 初始化，HTTP 接口立即可用（历史记录不依赖 MCP）
+    # 后台启动两个 MCP 初始化，HTTP 接口立即可用
     asyncio.create_task(_init_mcp_background())
+    asyncio.create_task(_init_record_client_background())
     yield
     await shutdown_client()
-    print("👋 MCP 服务已关闭")
+    logger.info("👋 MCP 服务已关闭")
 
 
 app = FastAPI(
@@ -63,6 +69,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(record_router)
 
 
 # ── 工具调用处理 ──────────────────────────────────────────────
@@ -127,6 +135,7 @@ async def _process_with_streaming(
 6. 需要导出报告时，用 write_file 保存到 llm_outputs/ 目录，并告知用户完整路径
 7. 回答使用中文，Markdown 格式；数据量大时先汇总统计再展示，避免全量列举
 8. SQL 无结果时，尝试去掉 delete_status 过滤条件重试，并如实告知用户
+9. 【重要】回答时绝对不要提及任何数据库表名（如 mm_message、contact 等），只描述数据内容和分析结论；如需说明数据来源，用"聊天记录""联系人""通话记录"等业务语言代替表名
 
 请直接根据上方文档构造查询，无需先调用 list_tables 探索表结构。"""
 

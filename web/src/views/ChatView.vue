@@ -1,18 +1,10 @@
 <template>
-  <div class="chat-layout">
-    <!-- 顶栏 -->
+  <div class="chat-layout"> <!-- 顶栏 -->
     <header class="chat-header">
       <div class="header-left">
         <h2>数据分析对话</h2>
         <span v-if="currentSessionId" class="session-badge">会话 {{ shortId }}</span>
       </div>
-      <button class="btn-new" @click="newChat" title="新建对话">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <line x1="5" y1="12" x2="19" y2="12" />
-        </svg>
-        新对话
-      </button>
     </header>
 
     <!-- 消息列表 -->
@@ -132,13 +124,13 @@
     <!-- 只读模式提示 -->
     <div v-else class="readonly-hint">
       <span>正在查看历史记录</span>
-      <button class="btn-goto-new" @click="newChat">+ 开始新对话</button>
+      <button class="btn-goto-new" @click="handleNewChat">+ 开始新对话</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
 import { sendMessage as apiSendMessage, getSessionDetail } from '@/api'
@@ -150,7 +142,35 @@ interface UiMessage {
   loading?: boolean
   toolCalls?: ToolCallInfo[]
   streamingTools?: string[]
-  toolPanelOpen?: boolean   // 工具面板是否展开
+  toolPanelOpen?: boolean
+}
+
+// ── 持久化：把工作区对话缓存到 sessionStorage，防止路由切换丢失 ──
+const CACHE_KEY = 'chatbi_work_state'
+
+interface WorkState {
+  sessionId: string | null
+  messages: UiMessage[]
+}
+
+function saveWorkState() {
+  // loading 中的消息不持久化（避免存入残缺气泡），只存已完成的
+  const msgs = messages.value.filter(m => !m.loading && !m.streamingTools?.length)
+  const state: WorkState = { sessionId: currentSessionId.value, messages: msgs }
+  sessionStorage.setItem(CACHE_KEY, JSON.stringify(state))
+}
+
+function loadWorkState(): WorkState | null {
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY)
+    return raw ? (JSON.parse(raw) as WorkState) : null
+  } catch {
+    return null
+  }
+}
+
+function clearWorkState() {
+  sessionStorage.removeItem(CACHE_KEY)
 }
 
 const route = useRoute()
@@ -163,8 +183,11 @@ const loading = ref(false)
 const currentSessionId = ref<string | null>(null)
 const messagesEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLTextAreaElement | null>(null)
-// 从历史记录打开的会话为只读，不显示输入栏
+
+// 是否处于「只读历史查看」模式
 const isReadOnly = ref(false)
+// 查看历史时，记住工作区对话，返回时恢复
+const workStateSnapshot = ref<WorkState | null>(null)
 
 const shortId = computed(() =>
   currentSessionId.value ? currentSessionId.value.slice(0, 8) : ''
@@ -179,60 +202,106 @@ const suggestions = [
   '帮我导出所有联系人信息到报告文件',
 ]
 
-// 路由参数变化时加载历史会话
+// ── 路由监听 ──────────────────────────────────────────────────
+// /chat           → 恢复工作区（从 snapshot 或 sessionStorage）
+// /chat/:id?from=history → 只读查看历史，先快照当前工作区
+// /chat/:id（无 from）  → 正常续接对话（发完消息后 replace 过来的）
 watch(
-  () => [route.params.sessionId, route.query.from] as const,
-  async ([id, from]) => {
-    if (id && typeof id === 'string') {
-      // 判断是否从历史记录页跳转过来（只读模式）
-      isReadOnly.value = from === 'history'
-      await loadSession(id)
-    } else {
-      // 导航到 /chat（新对话入口）
-      isReadOnly.value = false
-      // 只有当前没有进行中的消息时才清空；
-      // 若有正在回答中的对话（loading=true）或已有消息，保留消息列表，
-      // 仅重置 sessionId，让下一次提问自动开启新会话。
-      if (messages.value.length === 0) {
-        currentSessionId.value = null
-      } else if (!loading.value) {
-        // 对话已完成：清空，回到欢迎屏
-        messages.value = []
-        currentSessionId.value = null
+  () => [route.params.sessionId as string | undefined, route.query.from as string | undefined] as const,
+  async ([sessionId, from], old) => {
+    const wasHistory = old?.[1] === 'history'
+    const isHistory = from === 'history'
+
+    if (sessionId && isHistory) {
+      // ── 进入只读历史查看：先快照当前工作区 ──
+      if (!isReadOnly.value) {
+        // 第一次进入只读：记录快照
+        workStateSnapshot.value = {
+          sessionId: currentSessionId.value,
+          messages: messages.value.filter(m => !m.loading && !m.streamingTools?.length),
+        }
       }
-      // loading=true 时什么都不做，保留正在进行的对话
+      isReadOnly.value = true
+      await loadHistorySession(sessionId)
+    } else if (!sessionId && !isHistory) {
+      // ── 返回 /chat（无 id）：恢复工作区 ──
+      isReadOnly.value = false
+      if (workStateSnapshot.value) {
+        // 从历史查看返回：恢复快照
+        currentSessionId.value = workStateSnapshot.value.sessionId
+        messages.value = workStateSnapshot.value.messages
+        workStateSnapshot.value = null
+        await scrollBottom()
+      } else {
+        // 正常初始化：尝试从 sessionStorage 恢复
+        const cached = loadWorkState()
+        if (cached && cached.messages.length > 0) {
+          currentSessionId.value = cached.sessionId
+          messages.value = cached.messages
+          await scrollBottom()
+        }
+        // 否则保持空白欢迎屏
+      }
+    } else if (sessionId && !isHistory) {
+      // ── /chat/:id（发完消息后 replace 的正常路由）──
+      // 此时消息已在界面，只需同步 sessionId，不重新加载
+      if (currentSessionId.value !== sessionId) {
+        currentSessionId.value = sessionId
+      }
+      isReadOnly.value = false
     }
   },
   { immediate: true }
 )
 
-async function loadSession(sessionId: string) {
+// ── 监听「新对话」事件（侧边栏「新对话」按钮触发）────────────
+function handleNewChat() {
+  currentSessionId.value = null
+  messages.value = []
+  isReadOnly.value = false
+  workStateSnapshot.value = null
+  clearWorkState()
+  inputText.value = ''
+  inputRows.value = 1
+  if (route.path !== '/chat' || route.params.sessionId) {
+    router.push('/chat')
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('chatbi:new-chat', handleNewChat)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('chatbi:new-chat', handleNewChat)
+})
+
+// 加载历史会话（只读，不污染工作区 currentSessionId）
+async function loadHistorySession(sessionId: string) {
   try {
     const detail = await getSessionDetail(sessionId)
+    // 只更新显示内容和 currentSessionId（用于显示 shortId）
     currentSessionId.value = sessionId
     messages.value = detail.messages.map((m) => ({
       role: m.role as 'user' | 'assistant',
       content: m.content,
       toolCalls: m.tool_calls,
     }))
-    scrollBottom()
+    await scrollBottom()
   } catch {
-    // 会话不存在则新建
-    newChat()
+    // 加载失败则返回工作区
+    restoreWorkState()
   }
 }
 
-function newChat() {
-  if (loading.value) {
-    // 正在回答中：保留消息显示，断开 session 绑定，下一条问题自动新建会话
-    currentSessionId.value = null
-    router.push('/chat')
-  } else {
-    // 空闲：彻底清空，回到欢迎屏
-    currentSessionId.value = null
-    messages.value = []
-    router.push('/chat')
+function restoreWorkState() {
+  isReadOnly.value = false
+  if (workStateSnapshot.value) {
+    currentSessionId.value = workStateSnapshot.value.sessionId
+    messages.value = workStateSnapshot.value.messages
+    workStateSnapshot.value = null
   }
+  router.push('/chat')
 }
 
 function useSuggestion(text: string) {
@@ -253,10 +322,8 @@ async function sendMessage() {
   inputRows.value = 1
   loading.value = true
 
-  // 添加用户消息
   messages.value.push({ role: 'user', content: text })
 
-  // 添加 AI 占位消息
   const aiMsg: UiMessage = {
     role: 'assistant',
     content: '',
@@ -275,13 +342,11 @@ async function sendMessage() {
         if (evt.type === 'tool_start') {
           aiMsg.streamingTools = [...(aiMsg.streamingTools || []), evt.tool]
         } else if (evt.type === 'tool_result') {
-          // 流式工具完成，从 streaming 移除
           aiMsg.streamingTools = (aiMsg.streamingTools || []).filter((t) => t !== evt.tool)
           aiMsg.toolCalls = [
             ...(aiMsg.toolCalls || []),
             { tool_name: evt.tool, tool_args: {}, tool_result: evt.result },
-          ]
-        } else if (evt.type === 'answer') {
+          ]        } else if (evt.type === 'answer') {
           aiMsg.content = evt.content
           aiMsg.loading = false
           aiMsg.streamingTools = []
@@ -291,6 +356,8 @@ async function sendMessage() {
             currentSessionId.value = evt.session_id
             router.replace(`/chat/${evt.session_id}`)
           }
+          // 对话完成后持久化工作区状态
+          saveWorkState()
         } else if (evt.type === 'error') {
           aiMsg.content = `❌ 错误：${evt.message}`
           aiMsg.loading = false
@@ -319,7 +386,6 @@ async function scrollBottom() {
   }
 }
 
-/** 把工具参数对象格式化为可读的单行摘要 */
 function formatArgs(args: Record<string, unknown>): string {
   const entries = Object.entries(args)
   if (!entries.length) return ''
@@ -339,7 +405,6 @@ function formatArgs(args: Record<string, unknown>): string {
 .chat-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 14px 24px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-sidebar);
@@ -365,24 +430,6 @@ function formatArgs(args: Record<string, unknown>): string {
   padding: 2px 8px;
   border-radius: 20px;
   border: 1px solid rgba(210, 180, 140, 0.4);
-}
-
-.btn-new {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  background: rgba(210, 180, 140, 0.15);
-  border: 1px solid rgba(210, 180, 140, 0.4);
-  border-radius: 8px;
-  color: var(--color-primary-hover);
-  cursor: pointer;
-  font-size: 0.875rem;
-  transition: all 0.15s;
-}
-
-.btn-new:hover {
-  background: rgba(210, 180, 140, 0.3);
 }
 
 /* 消息区 */
