@@ -66,6 +66,9 @@ def _build_model_name(provider: str, model: str) -> str:
         "openrouter": "openrouter",
         "ollama":     "ollama",
         "azure":      "azure",
+        "openai":     "openai",  # OpenAI 兼容接口（包括 New API 网关）
+        "qwen":       "openai",  # 千问使用 OpenAI 兼容接口
+        "tongyi":     "openai",  # 通义千问别名
     }
     prefix = prefix_map.get(provider)
     return f"{prefix}/{model}" if prefix else model

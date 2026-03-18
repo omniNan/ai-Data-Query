@@ -7,6 +7,11 @@
         <span>AI问数</span>
       </div>
 
+      <!-- 模型选择器 -->
+      <div class="model-selector-wrapper">
+        <ModelSelector />
+      </div>
+
       <nav class="sidebar-nav">
         <!-- 数据分析：只切换视图，不新建对话 -->
         <RouterLink to="/chat" class="nav-item" :class="{ active: isChat }">
@@ -61,6 +66,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
+import ModelSelector from '@/components/ModelSelector.vue'
 
 // connected: 后端在线  mcpReady: MCP 三服务均已连接
 const connected = ref(false)
@@ -155,6 +161,12 @@ onUnmounted(() => {
   height: 36px;
   border-radius: 8px;
   object-fit: cover;
+}
+
+.model-selector-wrapper {
+  padding: 0 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 12px;
 }
 
 .sidebar-nav {

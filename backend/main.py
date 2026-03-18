@@ -22,6 +22,11 @@ from fastapi.responses import StreamingResponse
 from contextlib import asynccontextmanager
 
 load_dotenv(Path(__file__).parent.parent / ".env")
+
+# 禁用 LiteLLM 的控制台输出，避免 I/O operation on closed file 错误
+litellm.suppress_debug_info = True
+litellm.set_verbose = False
+litellm.drop_params = True
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from backend.models import ChatRequest, ToolCallInfo
@@ -29,6 +34,7 @@ from backend import storage
 from backend.mcp_manager import get_client, shutdown_client
 from backend.db_schema import get_schema_prompt
 from backend.record_api import router as record_router, _init_record_client_background
+from backend.model_config import model_manager
 
 # 配置日志
 logger = logging.getLogger(__name__)
@@ -159,15 +165,28 @@ async def _process_with_streaming(
 
         tool_calls_log: list[ToolCallInfo] = []
 
+        # 获取当前选择的模型配置
+        current_model_config = model_manager.get_current_config()
+        if not current_model_config:
+            yield sse({"type": "error", "message": "未配置模型"})
+            return
+
+        # 构建模型名称
+        from client import _build_model_name
+        model_name = _build_model_name(
+            current_model_config.provider,
+            current_model_config.model
+        )
+
         # ── 多轮工具调用循环 ────────────────────────────────────
         while True:
             llm_response = litellm.completion(
-                model=client.model,
+                model=model_name,
                 messages=messages,
                 tools=available_tools,
                 tool_choice="auto",
-                api_key=client.api_key,
-                api_base=client.api_base,
+                api_key=current_model_config.api_key,
+                api_base=current_model_config.base_url,
             )
             msg = llm_response.choices[0].message
 
@@ -290,6 +309,41 @@ async def delete_session(session_id: str):
     if not ok:
         raise HTTPException(status_code=404, detail="会话不存在")
     return {"code": 200, "message": "删除成功", "data": None}
+
+
+# ── 模型管理 API ──────────────────────────────────────────────
+
+@app.get("/api/models")
+async def get_models():
+    """获取所有可用模型列表"""
+    models = model_manager.get_all_models()
+    current_id = model_manager.get_current_model_id()
+    return {
+        "code": 200,
+        "message": "success",
+        "data": {
+            "models": models,
+            "current": current_id,
+        },
+    }
+
+
+@app.post("/api/models/switch")
+async def switch_model(request: dict):
+    """切换当前使用的模型"""
+    model_id = request.get("model_id")
+    if not model_id:
+        raise HTTPException(status_code=400, detail="缺少 model_id 参数")
+
+    success = model_manager.set_current_model(model_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="模型不存在")
+
+    return {
+        "code": 200,
+        "message": "切换成功",
+        "data": {"current": model_id},
+    }
 
 
 if __name__ == "__main__":

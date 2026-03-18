@@ -89,6 +89,9 @@ def _build_model_name(provider: str, model: str) -> str:
         "openrouter": "openrouter",
         "ollama":     "ollama",
         "azure":      "azure",
+        "openai":     "openai",  # OpenAI 兼容接口（包括 New API 网关）
+        "qwen":       "openai",  # 千问使用 OpenAI 兼容接口
+        "tongyi":     "openai",  # 通义千问别名
     }
     prefix = prefix_map.get(provider)
     return f"{prefix}/{model}" if prefix else model
@@ -219,6 +222,48 @@ class MCPClient:
 
     # ── 工具汇总 & 调用 ─────────────────────────────────────────
 
+    def _sanitize_schema(self, schema: dict) -> dict:
+        """清理 MCP schema，确保兼容 OpenAI API（JSON Schema draft 2020-12）"""
+        if not schema or not isinstance(schema, dict):
+            return {"type": "object", "properties": {}}
+
+        # 需要移除的字段（可能导致不兼容）
+        remove_keys = {"$schema", "$id", "$ref", "$defs", "additionalProperties",
+                       "$comment", "examples", "default"}
+
+        def clean_recursive(obj):
+            if not isinstance(obj, dict):
+                return obj
+
+            result = {}
+            for key, value in obj.items():
+                # 跳过不兼容的字段
+                if key in remove_keys:
+                    continue
+
+                # 递归清理嵌套对象
+                if isinstance(value, dict):
+                    result[key] = clean_recursive(value)
+                elif isinstance(value, list):
+                    result[key] = [clean_recursive(item) if isinstance(item, dict) else item
+                                   for item in value]
+                else:
+                    result[key] = value
+
+            return result
+
+        clean = clean_recursive(schema)
+
+        # 确保有 type 字段
+        if "type" not in clean:
+            clean["type"] = "object"
+
+        # 确保 object 类型有 properties
+        if clean.get("type") == "object" and "properties" not in clean:
+            clean["properties"] = {}
+
+        return clean
+
     async def list_all_tools(self) -> list[dict]:
         """汇总所有服务器的工具，返回 LiteLLM 格式的 tools 列表。"""
         tools = []
@@ -232,7 +277,7 @@ class MCPClient:
                     "function": {
                         "name": t.name,
                         "description": f"[{name}] {desc}",
-                        "parameters": t.inputSchema,
+                        "parameters": self._sanitize_schema(t.inputSchema),
                     },
                 })
         return tools
