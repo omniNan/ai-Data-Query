@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from client import MCPClient  # noqa: E402
+from backend.mcp_config import MCPClient  # noqa: E402
 
 _client: MCPClient | None = None
 

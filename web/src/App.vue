@@ -4,7 +4,7 @@
     <aside class="sidebar">
       <div class="sidebar-logo">
         <img src="/guyu.ico" alt="Logo" width="24" height="24" />
-        <span>AI问数</span>
+        <span>谷雨有数</span>
       </div>
 
       <!-- 模型选择器 -->

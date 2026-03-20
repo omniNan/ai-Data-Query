@@ -281,7 +281,7 @@ async def _stream_record_chat(
     try:
         from backend.recordClient import RECORD_SYSTEM_PROMPT
         from backend.model_config import model_manager
-        from client import _build_model_name
+        from backend.mcp_config import _build_model_name
 
         tools = await client.list_tools()
 

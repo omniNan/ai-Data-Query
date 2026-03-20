@@ -2,7 +2,7 @@
 MCP 多服务器客户端
 架构：
   .vscode/mcp.json ── MCP 服务配置（可配置多个 server）
-  client.py        ── 并发启动所有 MCP 服务，汇总工具，LLM 统一调用
+  backend/mcp_config.py ── 并发启动所有 MCP 服务，汇总工具，LLM 统一调用
 
 MCP 服务说明（本地 / 远程）：
   ✅ sqlite       — mcp-server-sqlite      本地，uvx 运行，查询 SQLite 数据库
@@ -11,7 +11,7 @@ MCP 服务说明（本地 / 远程）：
   ⚠️ local-rag   — mcp-local-rag          需要 Embedding 模型（本地需 Ollama，或远程 API），默认禁用
 
 运行方式：
-    python client.py
+    python -m backend.mcp_config
 """
 
 import asyncio
@@ -43,7 +43,7 @@ from mcp.client.stdio import stdio_client
 
 load_dotenv()
 
-WORKSPACE = Path(__file__).parent
+WORKSPACE = Path(__file__).parent.parent  # 项目根目录
 MCP_JSON  = WORKSPACE / ".vscode" / "mcp.json"
 
 # ── LiteLLM 全局配置 ──────────────────────────────────────────

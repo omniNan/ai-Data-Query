@@ -172,7 +172,7 @@ async def _process_with_streaming(
             return
 
         # 构建模型名称
-        from client import _build_model_name
+        from backend.mcp_config import _build_model_name
         model_name = _build_model_name(
             current_model_config.provider,
             current_model_config.model
