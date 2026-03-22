@@ -1,0 +1,29 @@
+2026/03/20 16:10:55 🚀 初始化 MCP 管理器，工作目录: D:\chatBI\chatForSqlite
+2026/03/20 16:10:55 ⏭  跳过已禁用服务：local-rag
+2026/03/20 16:10:55 
+📦 连接 MCP 服务：code-runner
+2026/03/20 16:10:55    命令：D:\chatBI\chatForSqlite\.venv\Scripts\python D:\chatBI\chatForSqlite\server_code.py
+2026/03/20 16:10:55 
+📦 连接 MCP 服务：sqlite
+2026/03/20 16:10:55    命令：uvx mcp-server-sqlite --db-path D:\chatBI\chatForSqlite\data\test.db
+2026/03/20 16:10:55 
+📦 连接 MCP 服务：filesystem
+2026/03/20 16:10:55    命令：npx -y @modelcontextprotocol/server-filesystem D:\chatBI\chatForSqlite\data D:\chatBI\chatForSqlite\llm_outputs
+2026/03/20 16:10:56 [sqlite] ✅ 初始化成功: sqlite v0.1.0
+2026/03/20 16:10:56    ✅ 工具列表：[read_query write_query create_table list_tables describe_table append_insight]
+2026/03/20 16:10:57 [code-runner] ✅ 初始化成功: CodeRunner v1.26.0
+2026/03/20 16:10:57 [code-runner stderr] [03/20/26 16:10:57] INFO     Processing request of type           server.py:720
+2026/03/20 16:10:57 [code-runner stderr]                              ListToolsRequest                                  
+2026/03/20 16:10:57    ✅ 工具列表：[execute_python]
+2026/03/20 16:11:01 [filesystem stderr] Secure MCP Filesystem Server running on stdio
+2026/03/20 16:11:01 [filesystem] ✅ 初始化成功: secure-filesystem-server v0.2.0
+2026/03/20 16:11:01 [filesystem stderr] Client does not support MCP Roots, using allowed directories set from server args: [
+2026/03/20 16:11:01 [filesystem stderr]   'D:\\chatBI\\chatForSqlite\\data',
+2026/03/20 16:11:01 [filesystem stderr]   'D:\\chatBI\\chatForSqlite\\llm_outputs'
+2026/03/20 16:11:01 [filesystem stderr] ]
+2026/03/20 16:11:01    ✅ 工具列表：[read_file read_text_file read_media_file read_multiple_files write_file edit_file create_directory list_directory list_directory_with_sizes directory_tree move_file search_files get_file_info list_allowed_directories]
+2026/03/20 16:11:01 ✅ 成功连接 3 个 MCP 服务
+2026/03/20 16:11:01 ✅ MCP 管理器初始化完成
+2026/03/20 16:11:01 🚀 ChatBI Go 后端启动成功！
+2026/03/20 16:11:01 📡 监听地址: http://0.0.0.0:8000
+[GIN] 2026/03/20 - 16:14:24 | 200 |            0s |             ::1 | GET      "/api/health"

@@ -1,0 +1,99 @@
+2026/03/20 17:24:45 🚀 初始化 MCP 管理器，工作目录: D:\chatBI\chatForSqlite
+2026/03/20 17:24:45 ⏭  跳过已禁用服务：local-rag
+2026/03/20 17:24:45 
+📦 连接 MCP 服务：code-runner
+2026/03/20 17:24:45    命令：D:\chatBI\chatForSqlite\.venv\Scripts\python D:\chatBI\chatForSqlite\server_code.py
+2026/03/20 17:24:45 
+📦 连接 MCP 服务：filesystem
+2026/03/20 17:24:45    命令：npx -y @modelcontextprotocol/server-filesystem D:\chatBI\chatForSqlite\data D:\chatBI\chatForSqlite\llm_outputs
+2026/03/20 17:24:45 
+📦 连接 MCP 服务：sqlite
+2026/03/20 17:24:45    命令：uvx mcp-server-sqlite --db-path D:\chatBI\chatForSqlite\data\test.db
+2026/03/20 17:24:46 [code-runner] ✅ 初始化成功: CodeRunner v1.26.0
+2026/03/20 17:24:46 [code-runner stderr] [03/20/26 17:24:46] INFO     Processing request of type           server.py:720
+2026/03/20 17:24:46 [code-runner stderr]                              ListToolsRequest                                  
+2026/03/20 17:24:46    ✅ 工具列表：[execute_python]
+2026/03/20 17:24:46 [sqlite] ✅ 初始化成功: sqlite v0.1.0
+2026/03/20 17:24:46    ✅ 工具列表：[read_query write_query create_table list_tables describe_table append_insight]
+2026/03/20 17:24:46 [filesystem stderr] Secure MCP Filesystem Server running on stdio
+2026/03/20 17:24:46 [filesystem] ✅ 初始化成功: secure-filesystem-server v0.2.0
+2026/03/20 17:24:46 [filesystem stderr] Client does not support MCP Roots, using allowed directories set from server args: [
+2026/03/20 17:24:46 [filesystem stderr]   'D:\\chatBI\\chatForSqlite\\data',
+2026/03/20 17:24:46 [filesystem stderr]   'D:\\chatBI\\chatForSqlite\\llm_outputs'
+2026/03/20 17:24:46 [filesystem stderr] ]
+2026/03/20 17:24:46    ✅ 工具列表：[read_file read_text_file read_media_file read_multiple_files write_file edit_file create_directory list_directory list_directory_with_sizes directory_tree move_file search_files get_file_info list_allowed_directories]
+2026/03/20 17:24:46 ✅ 成功连接 3 个 MCP 服务
+2026/03/20 17:24:46 ✅ MCP 管理器初始化完成
+2026/03/20 17:24:46 🚀 ChatBI Go 后端启动成功！
+2026/03/20 17:24:46 📡 监听地址: http://0.0.0.0:8000
+2026/03/20 17:24:59 [ChatWithMCP] 收到请求
+2026/03/20 17:24:59 [ChatWithMCP] 解析请求成功: message=���ݿ����ж��ٸ�����, session_id=
+2026/03/20 17:24:59 [ChatWithMCP] 获取或创建会话...
+2026/03/20 17:24:59 [ChatWithMCP] 创建新会话...
+2026/03/20 17:24:59 [ChatWithMCP] 创建会话成功: 3ccfcb5b-6da6-4645-afe8-415979cf1d35
+2026/03/20 17:24:59 [ChatWithMCP] 准备处理消息: ���ݿ����ж��ٸ�����, session: 3ccfcb5b-6da6-4645-afe8-415979cf1d35
+2026/03/20 17:24:59 [ChatWithMCP] 开始 Stream 处理...
+2026/03/20 17:24:59 [ChatWithMCP] Stream 回调函数被调用
+2026/03/20 17:24:59 [MCP] 开始处理请求，query: ���ݿ����ж��ٸ�����, sessionID: 3ccfcb5b-6da6-4645-afe8-415979cf1d35
+2026/03/20 17:24:59 [MCP] MCP 管理器检查通过
+2026/03/20 17:24:59 [MCP] 模型配置: provider=deepseek, model=deepseek-chat, baseURL=https://api.deepseek.com/v1
+2026/03/20 17:24:59 [code-runner stderr] [03/20/26 17:24:59] INFO     Processing request of type           server.py:720
+2026/03/20 17:24:59 [code-runner stderr]                              ListToolsRequest                                  
+2026/03/20 17:24:59 [MCP] 获取到 21 个工具
+2026/03/20 17:24:59 [Schema] 尝试读取数据库文档: ..\dataStructure.md
+2026/03/20 17:24:59 [Schema] 成功读取数据库文档，大小: 83457 字节
+2026/03/20 17:24:59 [Schema] 文档已截断到 30000 字符
+2026/03/20 17:24:59 [MCP] 第 1 轮开始，当前消息数: 2
+2026/03/20 17:24:59 [MCP] 调用 LLM API...
+2026/03/20 17:24:59 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:03 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:03 [MCP] LLM 响应: content=我来帮您查询数据库中的联系人数量。根据数据库结构文档，联系人信息存储在 `contact` 表中。, toolCalls数量=1
+2026/03/20 17:25:03 [sqlite stderr] Database error executing query: no such column: delete_status
+2026/03/20 17:25:03 [MCP] 第 2 轮开始，当前消息数: 4
+2026/03/20 17:25:03 [MCP] 调用 LLM API...
+2026/03/20 17:25:03 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:09 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:09 [MCP] LLM 响应: content=让我检查一下 `contact` 表的实际结构，可能文档中的字段名有差异：, toolCalls数量=1
+2026/03/20 17:25:09 [MCP] 第 3 轮开始，当前消息数: 6
+2026/03/20 17:25:09 [MCP] 调用 LLM API...
+2026/03/20 17:25:09 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:13 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:13 [MCP] LLM 响应: content=结果显示有 0 个联系人，这可能是数据为空或者有其他情况。让我先查看一下数据库中有哪些表，然后检查联系人相关的数据：, toolCalls数量=1
+2026/03/20 17:25:13 [MCP] 第 4 轮开始，当前消息数: 8
+2026/03/20 17:25:13 [MCP] 调用 LLM API...
+2026/03/20 17:25:13 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:15 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:15 [MCP] LLM 响应: content=现在让我查看 `contact` 表的结构和实际数据：, toolCalls数量=1
+2026/03/20 17:25:15 [MCP] 第 5 轮开始，当前消息数: 10
+2026/03/20 17:25:15 [MCP] 调用 LLM API...
+2026/03/20 17:25:15 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:18 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:18 [MCP] LLM 响应: content=让我查看 `contact` 表的列结构：, toolCalls数量=1
+2026/03/20 17:25:18 [MCP] 第 6 轮开始，当前消息数: 12
+2026/03/20 17:25:18 [MCP] 调用 LLM API...
+2026/03/20 17:25:18 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:23 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:23 [MCP] LLM 响应: content=现在我看到实际的字段名是 `deleteStatus`（不是文档中的 `delete_status`）。让我重新查询联系人数量：, toolCalls数量=1
+2026/03/20 17:25:23 [MCP] 第 7 轮开始，当前消息数: 14
+2026/03/20 17:25:23 [MCP] 调用 LLM API...
+2026/03/20 17:25:23 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:25 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:25 [MCP] LLM 响应: content=让我查看一下是否有任何联系人记录（包括已删除的）：, toolCalls数量=1
+2026/03/20 17:25:25 [MCP] 第 8 轮开始，当前消息数: 16
+2026/03/20 17:25:25 [MCP] 调用 LLM API...
+2026/03/20 17:25:25 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:29 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:29 [MCP] LLM 响应: content=让我检查一下其他可能包含联系人信息的表，比如 `FriendInfo`（好友信息表）：, toolCalls数量=1
+2026/03/20 17:25:29 [MCP] 第 9 轮开始，当前消息数: 18
+2026/03/20 17:25:29 [MCP] 调用 LLM API...
+2026/03/20 17:25:29 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:33 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:33 [MCP] LLM 响应: content=很好！现在让我查看一下 `AccountInfo` 表中的账户信息：, toolCalls数量=1
+2026/03/20 17:25:33 [MCP] 第 10 轮开始，当前消息数: 20
+2026/03/20 17:25:33 [MCP] 调用 LLM API...
+2026/03/20 17:25:33 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:25:37 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:25:37 [MCP] LLM 响应: content=现在让我查看一下 `GroupInfo` 表中的群组信息：, toolCalls数量=1
+2026/03/20 17:25:37 [ChatWithMCP] processWithMCP 执行完成
+2026/03/20 17:25:37 [ChatWithMCP] Stream 处理结束
+[GIN] 2026/03/20 - 17:25:37 | 200 |   37.3865363s |             ::1 | POST     "/api/chat"

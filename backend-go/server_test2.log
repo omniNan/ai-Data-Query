@@ -1,0 +1,127 @@
+2026/03/20 17:20:46 🚀 初始化 MCP 管理器，工作目录: D:\chatBI\chatForSqlite
+2026/03/20 17:20:46 ⏭  跳过已禁用服务：local-rag
+2026/03/20 17:20:46 
+📦 连接 MCP 服务：code-runner
+2026/03/20 17:20:46    命令：D:\chatBI\chatForSqlite\.venv\Scripts\python D:\chatBI\chatForSqlite\server_code.py
+2026/03/20 17:20:46 
+📦 连接 MCP 服务：filesystem
+2026/03/20 17:20:46    命令：npx -y @modelcontextprotocol/server-filesystem D:\chatBI\chatForSqlite\data D:\chatBI\chatForSqlite\llm_outputs
+2026/03/20 17:20:46 
+📦 连接 MCP 服务：sqlite
+2026/03/20 17:20:46    命令：uvx mcp-server-sqlite --db-path D:\chatBI\chatForSqlite\data\test.db
+2026/03/20 17:20:47 [code-runner] ✅ 初始化成功: CodeRunner v1.26.0
+2026/03/20 17:20:47 [code-runner stderr] [03/20/26 17:20:47] INFO     Processing request of type           server.py:720
+2026/03/20 17:20:47 [code-runner stderr]                              ListToolsRequest                                  
+2026/03/20 17:20:47    ✅ 工具列表：[execute_python]
+2026/03/20 17:20:47 [sqlite] ✅ 初始化成功: sqlite v0.1.0
+2026/03/20 17:20:47    ✅ 工具列表：[read_query write_query create_table list_tables describe_table append_insight]
+2026/03/20 17:20:47 [filesystem stderr] Secure MCP Filesystem Server running on stdio
+2026/03/20 17:20:47 [filesystem] ✅ 初始化成功: secure-filesystem-server v0.2.0
+2026/03/20 17:20:47 [filesystem stderr] Client does not support MCP Roots, using allowed directories set from server args: [
+2026/03/20 17:20:47 [filesystem stderr]   'D:\\chatBI\\chatForSqlite\\data',
+2026/03/20 17:20:47 [filesystem stderr]   'D:\\chatBI\\chatForSqlite\\llm_outputs'
+2026/03/20 17:20:47 [filesystem stderr] ]
+2026/03/20 17:20:47    ✅ 工具列表：[read_file read_text_file read_media_file read_multiple_files write_file edit_file create_directory list_directory list_directory_with_sizes directory_tree move_file search_files get_file_info list_allowed_directories]
+2026/03/20 17:20:47 ✅ 成功连接 3 个 MCP 服务
+2026/03/20 17:20:47 ✅ MCP 管理器初始化完成
+2026/03/20 17:20:47 🚀 ChatBI Go 后端启动成功！
+2026/03/20 17:20:47 📡 监听地址: http://0.0.0.0:8000
+2026/03/20 17:21:01 [ChatWithMCP] 收到请求
+2026/03/20 17:21:01 [ChatWithMCP] 解析请求成功: message=���ݿ����ж��ٸ�����, session_id=
+2026/03/20 17:21:01 [ChatWithMCP] 获取或创建会话...
+2026/03/20 17:21:01 [ChatWithMCP] 创建新会话...
+2026/03/20 17:21:01 [ChatWithMCP] 创建会话成功: 76935710-8297-4851-8480-46c844e4e6e9
+2026/03/20 17:21:01 [ChatWithMCP] 准备处理消息: ���ݿ����ж��ٸ�����, session: 76935710-8297-4851-8480-46c844e4e6e9
+2026/03/20 17:21:01 [ChatWithMCP] 开始 Stream 处理...
+2026/03/20 17:21:01 [ChatWithMCP] Stream 回调函数被调用
+2026/03/20 17:21:01 [MCP] 开始处理请求，query: ���ݿ����ж��ٸ�����, sessionID: 76935710-8297-4851-8480-46c844e4e6e9
+2026/03/20 17:21:01 [MCP] MCP 管理器检查通过
+2026/03/20 17:21:01 [MCP] 模型配置: provider=deepseek, model=deepseek-chat, baseURL=https://api.deepseek.com/v1
+2026/03/20 17:21:01 [code-runner stderr] [03/20/26 17:21:01] INFO     Processing request of type           server.py:720
+2026/03/20 17:21:01 [code-runner stderr]                              ListToolsRequest                                  
+2026/03/20 17:21:01 [MCP] 获取到 21 个工具
+2026/03/20 17:21:01 [Schema] 尝试读取数据库文档: ..\dataStructure.md
+2026/03/20 17:21:01 [Schema] 成功读取数据库文档，大小: 83457 字节
+2026/03/20 17:21:01 [Schema] 文档已截断到 30000 字符
+2026/03/20 17:21:01 [MCP] 第 1 轮开始，当前消息数: 2
+2026/03/20 17:21:01 [MCP] 调用 LLM API...
+2026/03/20 17:21:01 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:05 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:05 [MCP] LLM 响应: content=我来帮您查询数据库中的联系人数量。首先让我查看一下联系人相关的表结构。, toolCalls数量=1
+2026/03/20 17:21:05 [MCP] 第 2 轮开始，当前消息数: 4
+2026/03/20 17:21:05 [MCP] 调用 LLM API...
+2026/03/20 17:21:05 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:08 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:08 [MCP] LLM 响应: content=现在我来查询联系人表中的数据数量。根据表结构，我需要查询所有未删除的联系人记录。, toolCalls数量=1
+2026/03/20 17:21:08 [MCP] 第 3 轮开始，当前消息数: 6
+2026/03/20 17:21:08 [MCP] 调用 LLM API...
+2026/03/20 17:21:08 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:11 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:11 [MCP] LLM 响应: content=看起来联系人表中没有数据。让我也查询一下好友信息表，因为这也是联系人关系的一种形式。, toolCalls数量=1
+2026/03/20 17:21:11 [MCP] 第 4 轮开始，当前消息数: 8
+2026/03/20 17:21:11 [MCP] 调用 LLM API...
+2026/03/20 17:21:11 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:15 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:15 [MCP] LLM 响应: content=现在查询好友信息表中的数据：, toolCalls数量=1
+2026/03/20 17:21:15 [MCP] 第 5 轮开始，当前消息数: 10
+2026/03/20 17:21:15 [MCP] 调用 LLM API...
+2026/03/20 17:21:15 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:17 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:17 [MCP] LLM 响应: content=很好！现在让我查看一下群组信息，这也是一种联系人关系：, toolCalls数量=1
+2026/03/20 17:21:17 [MCP] 第 6 轮开始，当前消息数: 12
+2026/03/20 17:21:17 [MCP] 调用 LLM API...
+2026/03/20 17:21:17 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:20 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:20 [MCP] LLM 响应: content=让我再查询一下账户信息表，看看有多少个账户：, toolCalls数量=1
+2026/03/20 17:21:20 [MCP] 第 7 轮开始，当前消息数: 14
+2026/03/20 17:21:20 [MCP] 调用 LLM API...
+2026/03/20 17:21:20 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:31 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:31 [MCP] LLM 响应: content=现在让我使用Python进行综合统计，为您提供完整的联系人分析：, toolCalls数量=1
+2026/03/20 17:21:31 [code-runner stderr] [03/20/26 17:21:31] INFO     Processing request of type           server.py:720
+2026/03/20 17:21:31 [code-runner stderr]                              CallToolRequest                                   
+2026/03/20 17:21:31 [MCP] 第 8 轮开始，当前消息数: 16
+2026/03/20 17:21:31 [MCP] 调用 LLM API...
+2026/03/20 17:21:31 [LLM] 发送请求到 https://api.deepseek.com/v1，模型名: deepseek-chat
+2026/03/20 17:21:40 [MCP] LLM 返回成功，choices 数量: 1
+2026/03/20 17:21:40 [MCP] LLM 响应: content=## 数据库联系人统计结果
+
+根据对数据库的全面分析，各类联系人数量如下：
+
+### 📊 联系人统计汇总
+
+| 联系人类型 | 数量 | 说明 |
+|-----------|------|------|
+| **通讯录联系人** | 0 个 | 通讯录表为空，可能设备未同步或数据未提取 |
+| **社交应用好友** | 5,483 个 | 包含各类社交应用的好友关系 |
+| **群组** | 87 个 | 各类聊天应用的群组 |
+| **账户** | 1 个 | 主要账户信息 |
+
+### 📈 总计联系人关系
+**5,571 个**（包含好友、群组和账户关系）
+
+### 🔍 分析要点
+
+1. **社交关系丰富**：设备用户拥有大量社交应用好友（5,483个），表明其社交网络较为广泛。
+
+2. **群组参与度高**：加入了87个群组，显示用户积极参与各类社群活动。
+
+3. **通讯录缺失**：传统通讯录联系人数据为空，这可能是因为：
+   - 设备未同步云端通讯录
+   - 通讯录数据未在此次取证中提取
+   - 用户主要依赖社交应用进行联系
+
+4. **单一主账户**：仅识别到1个主要账户，可能为设备的主要使用账号。
+
+### 💡 建议
+如需进一步分析，可以：
+- 查看好友的具体应用分布
+- 分析群组的活跃程度
+- 检查是否有涉案人员标记
+- 查看好友添加的时间线
+
+数据库中共有 **5,571 个联系人关系**，主要集中在社交应用好友和群组中。, toolCalls数量=0
+2026/03/20 17:21:40 [MCP] 返回最终答案
+2026/03/20 17:21:40 [ChatWithMCP] processWithMCP 执行完成
+2026/03/20 17:21:40 [ChatWithMCP] Stream 处理结束
+[GIN] 2026/03/20 - 17:21:40 | 200 |    39.229218s |             ::1 | POST     "/api/chat"

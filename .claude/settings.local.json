@@ -12,7 +12,19 @@
       "Bash(netstat:*)",
       "Bash(ls:*)",
       "Bash(mv:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(go mod tidy:*)",
+      "Bash(go build:*)",
+      "Bash(timeout:*)",
+      "Bash(taskkill:*)",
+      "Bash(/dev/null)",
+      "Bash(go run:*)",
+      "Bash(./chatbi-server.exe:*)",
+      "Bash(server_debug.log)",
+      "Bash(cat:*)",
+      "Bash(server_optimized.log)",
+      "Bash(server_test2.log)",
+      "Bash(server_final.log)"
     ]
   }
 }

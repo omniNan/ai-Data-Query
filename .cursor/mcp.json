@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+
+    "sqlite": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-sqlite",
+        "--db-path",
+        "D:\\chatBI\\chatForSqlite\\data\\test.db"
+      ],
+      "envFile": "${workspaceFolder}/.env"
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "D:\\chatBI\\chatForSqlite\\data",
+        "D:\\chatBI\\chatForSqlite\\llm_outputs"
+      ]
+    },
+    "code-runner": {
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python",
+      "args": [
+        "${workspaceFolder}\\server_code.py"
+      ]
+    },
+    "local-rag": {
+      "disabled": true,
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-local-rag"
+      ],
+      "env": {
+        "BASE_DIR": "D:\\chatBI\\chatForSqlite\\data"
+      }
+    }
+  }
+}
