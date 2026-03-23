@@ -162,7 +162,7 @@ func DeleteSession(sessionID string) bool {
 	}
 
 	delete(store, sessionID)
-	saveStore()
+	saveStoreUnsafe()
 
 	return true
 }

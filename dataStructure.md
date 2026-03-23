@@ -358,7 +358,7 @@
 | 3    | type           | varchar(64)  | 呼叫类型(呼入/呼出/未接) |
 | 4    | startTime      | bigint       | 通话开始时间             |
 | 5    | duration       | bigint       | 通话时长(秒)             |
-| 6    | delete_status  | char(2)      | 删除状态                 |
+| 6    | deleteStatus   | char(2)      | 删除状态                 |
 | 7    | isAnswered     | bit          | 是否接通                 |
 | 8    | callLocation   | varchar(128) | 号码归属地/通话地点      |
 | 9    | name           | varchar(64)  | 匹配通讯录姓名           |
@@ -426,7 +426,7 @@
 | 19   | isFavorite     | bit          | 是否标记为收藏/特别关注 |
 | 20   | myGroups       | varchar(512) | 所属通讯录分组          |
 | 21   | imageUri       | varchar(512) | 联系人头像路径          |
-| 22   | delete_status  | char (2)     | 删除状态                |
+| 22   | deleteStatus   | char (2)     | 删除状态                |
 | 23   | involvePeople  | INT          | 涉案联系人标识          |
 
 ## 表: `dataFragment`
@@ -931,7 +931,7 @@
 | 4    | sendTime       | bigint       | 发送时间        |
 | 5    | receiveTime    | bigint       | 接收/入库时间   |
 | 6    | body           | varchar(512) | 短信正文内容    |
-| 7    | delete_status  | char(2)      | 删除状态        |
+| 7    | deleteStatus   | char(2)      | 删除状态        |
 | 8    | isRead         | bit          | 是否已被阅读    |
 | 9    | involveExplain | varchar(256) | 涉案分析说明    |
 

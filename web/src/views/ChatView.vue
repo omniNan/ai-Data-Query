@@ -92,11 +92,22 @@
             </div>
 
             <!-- ③ 正文气泡 -->
-            <div class="bubble ai-bubble">
+            <div class="bubble ai-bubble" :ref="el => { if (el && msg.content) msgRefs[idx] = el }">
               <MarkdownRenderer v-if="msg.content" :content="msg.content" />
               <span v-else-if="msg.loading" class="typing-dots">
                 <span></span><span></span><span></span>
               </span>
+              <!-- 导出PDF按钮 -->
+              <button
+                v-if="msg.content && !msg.loading"
+                class="export-pdf-btn"
+                title="导出为PDF"
+                @click="exportMessageToPdf(idx)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                </svg>
+              </button>
             </div>
 
             <!-- ④ 推荐问题 -->
@@ -147,6 +158,7 @@ import { useRoute, useRouter } from 'vue-router'
 import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
 import { sendMessage as apiSendMessage, getSessionDetail } from '@/api'
 import type { ToolCallInfo } from '@/api'
+import { exportToPdf } from '@/utils/exportPdf'
 
 interface UiMessage {
   role: 'user' | 'assistant'
@@ -190,6 +202,24 @@ const route = useRoute()
 const router = useRouter()
 
 const messages = ref<UiMessage[]>([])
+const msgRefs = ref<Record<number, HTMLElement>>({})
+
+// 导出消息为PDF
+async function exportMessageToPdf(index: number) {
+  const element = msgRefs.value[index]
+  if (!element) return
+
+  const msg = messages.value[index]
+  const userMsg = messages.value[index - 1]
+  const filename = userMsg?.content.slice(0, 30) || `分析结果_${index}`
+
+  try {
+    await exportToPdf(element, filename)
+  } catch (error) {
+    console.error('导出PDF失败:', error)
+    alert('导出失败，请重试')
+  }
+}
 const inputText = ref('')
 const inputRows = ref(1)
 const loading = ref(false)
@@ -571,9 +601,35 @@ function formatArgs(args: Record<string, unknown>): string {
 }
 
 .ai-bubble {
+  position: relative;
   background: var(--color-ai-bubble);
   border: 1px solid var(--color-border);
   border-bottom-left-radius: 4px;
+}
+
+/* 导出PDF按钮 */
+.export-pdf-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #8b7355;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: all 0.2s;
+}
+
+.export-pdf-btn:hover {
+  background: #f5ede4;
+  border-color: #d4c4b0;
+  color: #4a3728;
 }
 
 /* 推荐问题 */

@@ -148,8 +148,8 @@ func processWithMCP(w io.Writer, query, sessionID string) {
 
 ### [sqlite] 数据库查询
 - read_query(query)：执行 SELECT 语句，最多返回 200 行
-- list_tables()：列出所有表名（⛔️ 禁止使用，上方已提供完整表名）
-- describe_table(table_name)：查看表的列结构（⛔️ 禁止使用，上方已提供完整结构）
+- list_tables()：列出所有表名（禁止使用，上方已提供完整表名）
+- describe_table(table_name)：查看表的列结构（禁止使用，上方已提供完整结构）
 
 ### [filesystem] 文件系统（允许访问 data/ 和 llm_outputs/ 目录）
 - read_file(path)：读取本地文件完整内容
