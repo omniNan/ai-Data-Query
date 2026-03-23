@@ -36,9 +36,14 @@ func SetupRoutes(r *gin.Engine) {
 		api.GET("/models", handlers.GetModels)
 		api.POST("/models/switch", handlers.SwitchModel)
 
+		// 数据源管理
+		api.GET("/datasources", handlers.GetDataSources)
+		api.POST("/datasources/switch", handlers.SwitchDataSource)
+
 		// MCP 工具管理
 		api.GET("/mcp/tools", handlers.ListMCPTools)
 		api.POST("/mcp/call", handlers.CallMCPTool)
+		api.GET("/mcp/status", handlers.GetMCPStatus)
 
 		// 记录查询（简化版，暂不实现）
 		// record := api.Group("/record")

@@ -91,14 +91,23 @@ function openSession(id: string) {
 }
 
 function confirmDelete(id: string) {
+  console.log('confirmDelete 被调用，id:', id)
   deleteTarget.value = id
+  console.log('deleteTarget 设置为:', deleteTarget.value)
 }
 
 async function doDelete() {
+  console.log('doDelete 被调用，deleteTarget:', deleteTarget.value)
   if (!deleteTarget.value) return
-  await deleteSession(deleteTarget.value)
-  deleteTarget.value = null
-  await fetchHistory()
+  try {
+    await deleteSession(deleteTarget.value)
+    console.log('删除成功')
+    deleteTarget.value = null
+    await fetchHistory()
+  } catch (error) {
+    console.error('删除失败:', error)
+    alert('删除失败，请重试')
+  }
 }
 
 function formatTime(iso: string): string {

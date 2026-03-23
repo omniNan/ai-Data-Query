@@ -104,7 +104,10 @@ export async function getSessionDetail(sessionId: string): Promise<SessionDetail
 
 /** 删除会话 */
 export async function deleteSession(sessionId: string): Promise<void> {
-  await fetch(`${BASE}/history/${sessionId}`, { method: 'DELETE' })
+  const res = await fetch(`${BASE}/history/${sessionId}`, { method: 'DELETE' })
+  if (!res.ok) {
+    throw new Error('删除失败')
+  }
 }
 
 // ══════════════════════════════════════════════════

@@ -7,9 +7,9 @@
         <span>谷雨有数</span>
       </div>
 
-      <!-- 模型选择器 -->
-      <div class="model-selector-wrapper">
-        <ModelSelector />
+      <!-- 数据源选择器 -->
+      <div class="datasource-selector-wrapper">
+        <DataSourceSelector />
       </div>
 
       <nav class="sidebar-nav">
@@ -50,9 +50,11 @@
         </button>
       </nav>
 
-      <div class="sidebar-footer">
-        <div class="status-dot" :class="{ online: mcpReady, connecting: connected && !mcpReady }"></div>
-        <span>{{ statusText }}</span>
+      <div class="sidebar-bg"></div>
+
+      <!-- 设置面板 -->
+      <div class="settings-wrapper">
+        <SettingsPanel />
       </div>
     </aside>
 
@@ -66,7 +68,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
-import ModelSelector from '@/components/ModelSelector.vue'
+import DataSourceSelector from '@/components/DataSourceSelector.vue'
+import SettingsPanel from '@/components/SettingsPanel.vue'
 
 // connected: 后端在线  mcpReady: MCP 三服务均已连接
 const connected = ref(false)
@@ -164,6 +167,17 @@ onUnmounted(() => {
 }
 
 .model-selector-wrapper {
+  padding: 0 8px 12px;
+  margin-bottom: 8px;
+}
+
+.settings-wrapper {
+  padding: 0 8px 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.datasource-selector-wrapper {
   padding: 0 8px 12px;
   border-bottom: 1px solid var(--color-border);
   margin-bottom: 12px;
@@ -267,5 +281,16 @@ onUnmounted(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.sidebar-bg {
+  width: 100%;
+  height: 150px;
+  background-image: url('/xmu.jpg');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  margin-top: 12px;
+  transform: rotate(-12deg);
 }
 </style>

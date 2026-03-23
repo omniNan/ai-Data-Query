@@ -131,6 +131,13 @@ func (m *Manager) connectOne(serverName string, config ServerConfig) error {
 	}
 	m.mu.Unlock()
 
+	// 如果是 sqlite 服务，记录当前数据库路径
+	if serverName == "sqlite" && len(preparedConfig.Args) > 2 {
+		globalManagerMu.Lock()
+		currentDatabase = preparedConfig.Args[2]
+		globalManagerMu.Unlock()
+	}
+
 	return nil
 }
 
@@ -278,4 +285,60 @@ func (m *Manager) WithContext(ctx context.Context) *Manager {
 	// 这里可以扩展为带上下文的管理器
 	// 目前直接返回自身
 	return m
+}
+
+var currentDatabase string
+
+// GetCurrentDatabase 获取当前数据库路径
+func GetCurrentDatabase() string {
+	globalManagerMu.RLock()
+	defer globalManagerMu.RUnlock()
+	return currentDatabase
+}
+
+// SwitchDatabase 切换数据库
+func SwitchDatabase(dbPath string) error {
+	globalManagerMu.Lock()
+	defer globalManagerMu.Unlock()
+
+	if globalManager == nil {
+		return fmt.Errorf("MCP 管理器未初始化")
+	}
+
+	// 获取 sqlite 客户端
+	client, exists := globalManager.clients["sqlite"]
+	if !exists {
+		return fmt.Errorf("sqlite 服务未连接")
+	}
+
+	// 关闭旧连接
+	client.Close()
+
+	// 重新连接新数据库
+	config := ServerConfig{
+		Command: "uvx",
+		Args:    []string{"mcp-server-sqlite", "--db-path", dbPath},
+	}
+
+	preparedConfig, err := PrepareServerConfig("sqlite", config, globalManager.workspaceFolder)
+	if err != nil {
+		return fmt.Errorf("准备配置失败: %w", err)
+	}
+
+	newClient, err := NewClient("sqlite", preparedConfig.Command, preparedConfig.Args, preparedConfig.Env)
+	if err != nil {
+		return fmt.Errorf("创建客户端失败: %w", err)
+	}
+
+	if err := newClient.Initialize(); err != nil {
+		newClient.Close()
+		return fmt.Errorf("初始化失败: %w", err)
+	}
+
+	// 更新客户端
+	globalManager.clients["sqlite"] = newClient
+	currentDatabase = dbPath
+
+	log.Printf("✅ 数据库已切换至: %s", dbPath)
+	return nil
 }

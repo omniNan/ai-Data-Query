@@ -99,6 +99,18 @@
               </span>
             </div>
 
+            <!-- ④ 推荐问题 -->
+            <div v-if="msg.suggestions && msg.suggestions.length" class="suggestions-box">
+              <button
+                v-for="(suggestion, si) in msg.suggestions"
+                :key="si"
+                class="suggestion-btn"
+                @click="useSuggestion(suggestion)"
+              >
+                {{ suggestion }}
+              </button>
+            </div>
+
           </div>
         </div>
       </template>
@@ -143,6 +155,7 @@ interface UiMessage {
   toolCalls?: ToolCallInfo[]
   streamingTools?: string[]
   toolPanelOpen?: boolean
+  suggestions?: string[]
 }
 
 // ── 持久化：把工作区对话缓存到 sessionStorage，防止路由切换丢失 ──
@@ -352,6 +365,10 @@ async function sendMessage() {
           aiMsg.streamingTools = []
           scrollBottom()
         } else if (evt.type === 'done') {
+          // 保存推荐问题
+          if (evt.suggestions && evt.suggestions.length) {
+            aiMsg.suggestions = evt.suggestions
+          }
           if (!currentSessionId.value && evt.session_id) {
             currentSessionId.value = evt.session_id
             router.replace(`/chat/${evt.session_id}`)
@@ -557,6 +574,31 @@ function formatArgs(args: Record<string, unknown>): string {
   background: var(--color-ai-bubble);
   border: 1px solid var(--color-border);
   border-bottom-left-radius: 4px;
+}
+
+/* 推荐问题 */
+.suggestions-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.suggestion-btn {
+  padding: 8px 14px;
+  background: #faf8f5;
+  border: 1px solid #d4c4b0;
+  border-radius: 16px;
+  color: #4a3728;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.suggestion-btn:hover {
+  background: #f5ede4;
+  border-color: #a07040;
+  transform: translateY(-1px);
 }
 
 /* 工具调用面板（合并展示） */

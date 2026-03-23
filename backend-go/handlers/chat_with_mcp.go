@@ -176,22 +176,46 @@ func processWithMCP(w io.Writer, query, sessionID string) {
 
 **再次强调**：所有表结构信息已在上方文档中完整提供，直接使用文档信息构造查询，不要浪费时间调用 list_tables 或 describe_table。`, schemaDoc)
 
-	// 初始化消息列表
+	// 获取会话历史消息（最近 10 条）
+	session := storage.GetSession(sessionID)
 	messages := []llm.Message{
 		{
 			Role:    "system",
 			Content: systemPrompt,
 		},
-		{
-			Role:    "user",
-			Content: query,
-		},
 	}
+
+	// 添加历史对话上下文（排除当前刚添加的用户消息）
+	if session != nil && len(session.Messages) > 1 {
+		historyCount := 0
+		maxHistory := 10 // 最多保留最近 10 轮对话
+
+		// 从倒数第二条开始（倒数第一条是刚添加的当前消息）
+		for i := len(session.Messages) - 2; i >= 0 && historyCount < maxHistory*2; i-- {
+			msg := session.Messages[i]
+			messages = append(messages, llm.Message{
+				Role:    msg.Role,
+				Content: msg.Content,
+			})
+			historyCount++
+		}
+
+		// 反转顺序（因为是从后往前遍历的）
+		for i, j := 1, len(messages)-1; i < j; i, j = i+1, j-1 {
+			messages[i], messages[j] = messages[j], messages[i]
+		}
+	}
+
+	// 添加当前用户问题
+	messages = append(messages, llm.Message{
+		Role:    "user",
+		Content: query,
+	})
 
 	// 记录所有工具调用
 	var toolCalls []models.ToolCallInfo
 	var fullAnswer strings.Builder
-	maxRounds := 10 // 最多 10 轮工具调用
+	maxRounds := 15 // 最多 15 轮工具调用
 
 	for round := 0; round < maxRounds; round++ {
 		log.Printf("[MCP] 第 %d 轮开始，当前消息数: %d", round+1, len(messages))
@@ -274,12 +298,73 @@ func processWithMCP(w io.Writer, query, sessionID string) {
 				Name:       toolName,
 			})
 		}
+
+		// 检查是否达到最大轮次
+		if round == maxRounds-1 {
+			log.Println("[MCP] 达到最大轮次限制，强制结束")
+			errorMsg := "抱歉，查询过程较为复杂，已达到最大处理轮次。请尝试简化问题或分步提问。"
+			fullAnswer.WriteString(errorMsg)
+			sendSSE(w, gin.H{"type": "answer", "content": errorMsg})
+			break
+		}
 	}
 
 	// 保存助手回复
 	answer := fullAnswer.String()
 	storage.AppendMessage(sessionID, "assistant", answer, toolCalls)
 
-	// 发送完成事件
-	sendSSE(w, gin.H{"type": "done", "session_id": sessionID})
+	// 生成相关推荐问题
+	suggestions := generateSuggestions(client, query, answer)
+
+	// 发送完成事件（包含推荐问题）
+	sendSSE(w, gin.H{
+		"type":        "done",
+		"session_id":  sessionID,
+		"suggestions": suggestions,
+	})
+}
+
+// generateSuggestions 根据用户问题和回答生成 2-3 个相关推荐问题
+func generateSuggestions(client *llm.Client, userQuery, aiAnswer string) []string {
+	prompt := fmt.Sprintf(`用户刚才问了："%s"
+
+我的回答是："%s"
+
+请根据这次对话，生成 2-3 个用户可能感兴趣的后续问题。要求：
+1. 问题要与当前对话相关，是自然的延伸
+2. 问题要具体、可操作，不要太宽泛
+3. 每个问题一行，不要编号，不要其他说明文字
+4. 直接输出问题，不要任何前缀或后缀`, userQuery, aiAnswer)
+
+	messages := []llm.Message{
+		{Role: "system", Content: "你是一个专业的数据分析助手，擅长提出有价值的后续问题。"},
+		{Role: "user", Content: prompt},
+	}
+
+	resp, err := client.Complete(messages, nil)
+	if err != nil || len(resp.Choices) == 0 {
+		return []string{}
+	}
+
+	content := strings.TrimSpace(resp.Choices[0].Message.Content)
+	lines := strings.Split(content, "\n")
+
+	suggestions := make([]string, 0, 3)
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		// 移除可能的编号前缀
+		line = strings.TrimPrefix(line, "- ")
+		line = strings.TrimPrefix(line, "• ")
+		for i := 1; i <= 9; i++ {
+			line = strings.TrimPrefix(line, fmt.Sprintf("%d. ", i))
+			line = strings.TrimPrefix(line, fmt.Sprintf("%d、", i))
+		}
+		line = strings.TrimSpace(line)
+
+		if line != "" && len(suggestions) < 3 {
+			suggestions = append(suggestions, line)
+		}
+	}
+
+	return suggestions
 }
